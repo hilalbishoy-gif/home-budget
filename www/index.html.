@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ميزانية البيت</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --text:#1f2933; --muted:#6b7785; --line:#e4e8ec;
+    --primary:#1e6f5c; --primary-soft:#e3f1ed; --red:#c0392b; --red-soft:#fbeaea;
+    --green:#1e8449; --green-soft:#e6f4ea; --amber:#b9770e; --amber-soft:#fdf2e0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;background:var(--bg);color:var(--text);
+       padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom)) 0}
+  header{background:var(--primary);color:#fff;padding:14px 16px 16px;position:sticky;top:0;z-index:5}
+  header h1{margin:0 0 10px;font-size:19px}
+  .month-bar{display:flex;gap:8px;align-items:center}
+  .month-bar select{flex:1;font-size:16px;padding:8px;border-radius:10px;border:0}
+  .month-bar button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:9px 12px;font-size:14px}
+  main{padding:12px}
+  h2{font-size:17px;margin:0 0 8px}
+  .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{border-radius:12px;padding:10px;background:var(--bg)}
+  .stat small{display:block;color:var(--muted);font-size:13px}
+  .stat b{font-size:17px;font-variant-numeric:tabular-nums}
+  .stat.big{grid-column:1/-1;text-align:center}
+  .stat.big b{font-size:24px}
+  .ok{background:var(--green-soft);color:var(--green)}
+  .bad{background:var(--red-soft);color:var(--red)}
+  .warn{background:var(--amber-soft);color:var(--amber)}
+  .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;background:var(--primary)}
+  .bar i.over{background:var(--red)} .bar i.near{background:var(--amber)}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+  .sec-head h2{margin:0}
+  .sec-head .tot{font-weight:bold;color:var(--primary);font-variant-numeric:tabular-nums}
+  .tools button{background:none;border:0;color:var(--muted);font-size:13px;padding:4px 6px}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px;border-top:1px solid var(--line);font-size:15px}
+  .item .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .item.zero{color:var(--muted)}
+  .item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .add{width:100%;margin-top:8px;padding:10px;border:1px dashed var(--primary);background:var(--primary-soft);color:var(--primary);border-radius:10px;font-size:14px}
+  .btn{padding:11px 14px;border-radius:10px;border:0;font-size:15px;background:var(--primary);color:#fff;font-family:inherit}
+  .btn.light{background:var(--bg);color:var(--text)}
+  .btn.danger{background:var(--red-soft);color:var(--red)}
+  .btn.full{width:100%}
+  .badge{font-size:12px;padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .badge.none{background:var(--bg);color:var(--muted)}
+  table.rep{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.rep th{color:var(--muted);font-weight:normal;font-size:12px;padding:6px 2px;text-align:right}
+  table.rep td{padding:8px 2px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+  table.rep td.n{text-align:left;white-space:nowrap}
+  .day{font-size:13px;color:var(--muted);margin:14px 4px 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chips button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:6px 10px;font-size:13px;font-family:inherit}
+  .chips button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .fab{position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;
+       background:var(--primary);color:#fff;font-size:30px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:7}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  nav button{flex:1;border:0;background:none;padding:12px 2px;font-size:13.5px;color:var(--muted);font-family:inherit}
+  nav button.on{color:var(--primary);font-weight:bold}
+  .hidden{display:none!important}
+  table.cash{width:100%;border-collapse:collapse}
+  table.cash td,table.cash th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center}
+  table.cash input{width:80px;font-size:16px;padding:6px;text-align:center;border:1px solid var(--line);border-radius:8px}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:20}
+  .sheet{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet h3{margin:0 0 12px}
+  .sheet label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .sheet input,.sheet select,.sheet textarea{width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff}
+  .sheet textarea{height:140px;direction:ltr;font-size:12px}
+  .sheet .acts{display:flex;gap:8px;margin-top:16px}
+  .sheet .acts .btn{flex:1}
+  .hint{font-size:13px;margin-top:6px;padding:8px 10px;border-radius:8px}
+  .note{font-size:13px;color:var(--muted);line-height:1.6}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ميزانية البيت</h1>
+  <div class="month-bar">
+    <select id="monthSel"></select>
+    <button id="newMonthBtn">+ شهر</button>
+  </div>
+</header>
+
+<main>
+  <section id="tab-summary"></section>
+  <section id="tab-expenses" class="hidden"></section>
+  <section id="tab-report" class="hidden"></section>
+  <section id="tab-budget" class="hidden"></section>
+  <section id="tab-more" class="hidden">
+    <div class="card">
+      <div class="sec-head"><h2>عدّ الكاش</h2><span class="tot" id="cashTotal"></span></div>
+      <table class="cash">
+        <thead><tr><th>الفئة</th><th>العدد</th><th>الإجمالي</th></tr></thead>
+        <tbody id="cashBody"></tbody>
+      </table>
+      <button class="btn full" style="margin-top:12px" id="cashToIncome">استخدم الإجمالي كبند "كاش" في الدخل</button>
+    </div>
+    <div class="card">
+      <h2>نسخة احتياطية</h2>
+      <p class="note">البيانات محفوظة على الموبايل ده بس. قبل ما تمسح الأبلكيشن أو تغيّر الموبايل خد نسخة واحفظها (مثلاً ابعتها لنفسك على واتساب).</p>
+      <div style="display:flex;gap:8px">
+        <button class="btn" style="flex:1" id="exportBtn">تصدير نسخة</button>
+        <button class="btn light" style="flex:1" id="importBtn">استرجاع نسخة</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>الشهر المعروض</h2>
+      <button class="btn danger full" id="delMonthBtn">حذف الشهر المعروض</button>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab" aria-label="إضافة مصروف">+</button>
+
+<nav>
+  <button data-tab="summary" class="on">الملخص</button>
+  <button data-tab="expenses">المصروفات</button>
+  <button data-tab="report">التقرير</button>
+  <button data-tab="budget">الميزانية</button>
+  <button data-tab="more">المزيد</button>
+</nav>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ================= البيانات =================
+   شكل الشهر:
+   income:     [{name, amount}]
+   categories: [{id, name, items:[{id, name, budget}]}]   ← الميزانية المخططة
+   expenses:   [{id, itemId, amount, date, note}]          ← المصروف الفعلي
+   cash:       {200: عدد, 100: عدد, ...}
+*/
+const KEY = 'home-budget-v2';
+const DENOMS = [200,100,50,20,10,5,1];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const pad = n => String(n).padStart(2,'0');
+const todayStr = () => { const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const thisMonthKey = () => todayStr().slice(0,7);
+
+function seed(){
+  // الميزانية من شيت شهر 10
+  const cats = [
+    ['المديونية', [['كهرباء',500],['ماء',400],['غاز',150],['فاتورة موبايل',0],['فاتورة النت',0],['العشور',2700]]],
+    ['الضروريات', [['بقالة',2000],['بروتين',1500],['مصروفات للبيت',2000],['خضار',800],['فاكهة',800],['سمنه',0]]],
+    ['ميراى',     [['بامبرز',660],['متابعة طبية',250]]],
+    ['الكماليات', [['شامبو',150],['برسيل جيل',400],['ليزر',500],['فوطة صحية',100],['شاور جيل',500],['غسول',0],['مزيل',240]]],
+    ['متنوعات',   [['غسيل سجاد',500],['فستان',2500],['ضرس بيشو',1300]]]
+  ].map(([name,items])=>({id:uid(), name, items:items.map(([n,b])=>({id:uid(), name:n, budget:b}))}));
+  const key = thisMonthKey();
+  return { current:key, months:{ [key]:{
+    income:[{name:'كاش',amount:21770},{name:'نت فادي',amount:225},{name:'نت فريدي',amount:225},{name:'سنتر',amount:0}],
+    categories:cats, expenses:[], cash:{200:100,100:17,50:1,20:1}
+  }}};
+}
+
+let db = load();
+function load(){
+  try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
+  return seed();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+const cur = () => db.months[db.current];
+
+/* ================= أدوات ================= */
+const fmt = n => (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const DAYS_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const monthLabel = k => { const [y,m]=k.split('-'); return MONTHS_AR[+m-1]+' '+y; };
+const dayLabel = s => { const d=new Date(s+'T00:00'); return DAYS_AR[d.getDay()]+' '+d.getDate()+' '+MONTHS_AR[d.getMonth()]; };
+function nextMonthKey(k){ let [y,m]=k.split('-').map(Number); m++; if(m>12){m=1;y++;} return y+'-'+pad(m); }
+
+function stats(M){
+  const spentBy = {};
+  M.expenses.forEach(e=>spentBy[e.itemId]=(spentBy[e.itemId]||0)+(+e.amount||0));
+  const income = M.income.reduce((s,x)=>s+(+x.amount||0),0);
+  let planned=0, spent=0;
+  const cats = M.categories.map(c=>{
+    const items = c.items.map(it=>{
+      const s = spentBy[it.id]||0, b = +it.budget||0;
+      return {...it, spent:s, diff:b-s, status: s===0?'none' : s>b?'over' : (b>0 && s>=b*0.8 && s<b)?'near' : 'ok'};
+    });
+    const cb = items.reduce((a,x)=>a+(+x.budget||0),0), cs = items.reduce((a,x)=>a+x.spent,0);
+    planned+=cb; spent+=cs;
+    return {id:c.id, name:c.name, items, budget:cb, spent:cs, diff:cb-cs};
+  });
+  return {income, planned, spent, cats};
+}
+function findItem(M,id){
+  for(const c of M.categories){ const it=c.items.find(i=>i.id===id); if(it) return {cat:c,item:it}; }
+  return null;
+}
+const pct = (s,b) => b>0 ? Math.min(100, s/b*100) : (s>0?100:0);
+const barCls = st => st==='over'?'over':st==='near'?'near':'';
+function badge(it){
+  if(it.status==='none') return '<span class="badge none">لسه</span>';
+  if(it.status==='over') return `<span class="badge bad">تجاوز ${fmt(-it.diff)}</span>`;
+  if(it.status==='near') return `<span class="badge warn">باقي ${fmt(it.diff)}</span>`;
+  return `<span class="badge ok">${it.diff>0?'وفّر '+fmt(it.diff):'مظبوط'}</span>`;
+}
+
+/* ================= العرض ================= */
+function render(){
+  const sel = document.getElementById('monthSel');
+  sel.innerHTML = Object.keys(db.months).sort().reverse()
+    .map(k=>`<option value="${k}" ${k===db.current?'selected':''}>${monthLabel(k)}</option>`).join('');
+  const M = cur(), S = stats(M);
+  renderSummary(M,S); renderExpenses(M); renderReport(S); renderBudget(M,S); renderCash(M);
+}
+
+function renderSummary(M,S){
+  const left = S.income - S.spent;
+  const overs = S.cats.flatMap(c=>c.items.filter(i=>i.status==='over').map(i=>({...i,cat:c.name}))).sort((a,b)=>a.diff-b.diff);
+  const nears = S.cats.flatMap(c=>c.items.filter(i=>i.status==='near').map(i=>({...i,cat:c.name})));
+
+  // مقارنة سرعة الصرف بالأيام اللي عدت من الشهر (للشهر الحالي بس)
+  let pace = '';
+  if(db.current===thisMonthKey() && S.planned>0){
+    const d=new Date(), days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    const dayP = d.getDate()/days*100, spendP = S.spent/S.planned*100;
+    const cls = spendP > dayP+10 ? 'bad' : spendP > dayP ? 'warn' : 'ok';
+    const msg = spendP > dayP+10 ? 'بتصرف أسرع من المعدل 👀' : spendP > dayP ? 'قريب من المعدل' : 'ماشي كويس 👍';
+    pace = `<div class="hint ${cls}">عدّى ${dayP.toFixed(0)}% من الشهر واتصرف ${spendP.toFixed(0)}% من الميزانية — ${msg}</div>`;
+  }
+
+  const last = [...M.expenses].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,5);
+
+  document.getElementById('tab-summary').innerHTML = `
+    <div class="card grid">
+      <div class="stat"><small>الدخل</small><b>${fmt(S.income)}</b></div>
+      <div class="stat"><small>الميزانية المخططة</small><b>${fmt(S.planned)}</b></div>
+      <div class="stat"><small>المصروف الفعلي</small><b>${fmt(S.spent)}</b></div>
+      <div class="stat ${S.planned-S.spent>=0?'':'bad'}"><small>${S.planned-S.spent>=0?'باقي من الميزانية':'متجاوز الميزانية'}</small><b>${fmt(Math.abs(S.planned-S.spent))}</b></div>
+      <div class="stat big ${left>=0?'ok':'bad'}"><small>${left>=0?'المتبقي من الدخل':'العجز'}</small><b>${fmt(Math.abs(left))}</b></div>
+    </div>
+    ${pace?`<div class="card" style="padding:8px">${pace}</div>`:''}
+    ${overs.length?`<div class="card"><h2>🔴 بنود تجاوزت</h2>${overs.map(i=>`
+      <div class="item"><span>${esc(i.name)}<small>${esc(i.cat)}</small></span><span class="num" style="color:var(--red)">+${fmt(-i.diff)}</span></div>`).join('')}</div>`:''}
+    ${nears.length?`<div class="card"><h2>🟠 قربت تخلص (80% أو أكتر)</h2>${nears.map(i=>`
+      <div class="item"><span>${esc(i.name)}<small>${esc(i.cat)}</small></span><span class="num" style="color:var(--amber)">باقي ${fmt(i.diff)}</span></div>`).join('')}</div>`:''}
+    <div class="card"><h2>المصروف حسب القسم</h2>${S.cats.map(c=>{
+        const st = c.spent>c.budget?'over':(c.budget>0&&c.spent>=c.budget*0.8)?'near':'';
+        return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:14px">
+          <span>${esc(c.name)}</span><span class="num">${fmt(c.spent)} من ${fmt(c.budget)}</span></div>
+          <div class="bar"><i class="${st}" style="width:${pct(c.spent,c.budget)}%"></i></div></div>`;}).join('')}
+    </div>
+    <div class="card"><h2>آخر المصروفات</h2>
+      ${last.length? last.map(e=>expenseRow(M,e)).join('') : '<div class="empty">لسه مفيش مصروفات. دوس + تحت علشان تضيف أول مصروف.</div>'}
+    </div>`;
+}
+
+function expenseRow(M,e){
+  const f = findItem(M,e.itemId);
+  const name = f ? f.item.name : 'بند محذوف';
+  const sub = [f?f.cat.name:'', e.note].filter(Boolean).map(esc).join(' · ');
+  return `<div class="item" data-exp="${e.id}"><span>${esc(name)}<small>${sub}</small></span><span class="num">${fmt(e.amount)}</span></div>`;
+}
+
+function renderExpenses(M){
+  const el = document.getElementById('tab-expenses');
+  if(!M.expenses.length){ el.innerHTML = `<div class="card empty">مفيش مصروفات في ${monthLabel(db.current)} لسه.<br><br><button class="btn" data-add-exp>+ إضافة مصروف</button></div>`; return; }
+  const byDay = {};
+  [...M.expenses].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))
+    .forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
+  const total = M.expenses.reduce((s,e)=>s+(+e.amount||0),0);
+  el.innerHTML = `<div class="card sec-head" style="margin-bottom:0"><h2>${M.expenses.length} مصروف</h2><span class="tot">${fmt(total)}</span></div>` +
+    Object.keys(byDay).map(d=>{
+      const t = byDay[d].reduce((s,e)=>s+(+e.amount||0),0);
+      return `<div class="day">${dayLabel(d)} — ${fmt(t)}</div><div class="card" style="padding:4px 14px">${byDay[d].map(e=>expenseRow(M,e)).join('')}</div>`;
+    }).join('');
+}
+
+function renderReport(S){
+  const el = document.getElementById('tab-report');
+  const saved = S.cats.flatMap(c=>c.items).filter(i=>i.status!=='over'&&i.spent>0).reduce((s,i)=>s+i.diff,0);
+  const over  = S.cats.flatMap(c=>c.items).filter(i=>i.status==='over').reduce((s,i)=>s-i.diff,0);
+  el.innerHTML = `
+    <div class="card grid">
+      <div class="stat ok"><small>إجمالي التوفير</small><b>${fmt(saved)}</b></div>
+      <div class="stat bad"><small>إجمالي التجاوز</small><b>${fmt(over)}</b></div>
+      <div class="stat big ${S.planned-S.spent>=0?'ok':'bad'}"><small>صافي الفرق (المخطط − الفعلي)</small><b>${fmt(S.planned-S.spent)}</b></div>
+    </div>
+    <p class="note" style="margin:0 4px 10px">"وفّر" بتتحسب للبنود اللي اتصرف منها. البنود اللي لسه ماتصرفش منها حاجة مكتوب جنبها "لسه".</p>
+    ${S.cats.map(c=>`<div class="card">
+      <div class="sec-head"><h2>${esc(c.name)}</h2>${c.spent>c.budget?`<span class="badge bad">تجاوز ${fmt(-c.diff)}</span>`:`<span class="badge none">باقي ${fmt(c.diff)}</span>`}</div>
+      <table class="rep"><thead><tr><th>البند</th><th>المخطط</th><th>الفعلي</th><th></th></tr></thead><tbody>
+      ${c.items.map(i=>`<tr><td>${esc(i.name)}<div class="bar"><i class="${barCls(i.status)}" style="width:${pct(i.spent,i.budget)}%"></i></div></td>
+        <td>${fmt(i.budget)}</td><td>${fmt(i.spent)}</td><td class="n">${badge(i)}</td></tr>`).join('')}
+      <tr style="font-weight:bold"><td>الإجمالي</td><td>${fmt(c.budget)}</td><td>${fmt(c.spent)}</td><td></td></tr>
+      </tbody></table></div>`).join('')}
+    <button class="btn full" id="shareRep">📤 مشاركة التقرير كنص (واتساب)</button>`;
+}
+
+function renderBudget(M,S){
+  const spentMap = {}; S.cats.forEach(c=>c.items.forEach(i=>spentMap[i.id]=i.spent));
+  let html = `<div class="card"><div class="sec-head"><h2>الدخل</h2><span class="tot">${fmt(S.income)}</span></div>
+    ${M.income.map((it,ii)=>`<div class="item ${it.amount?'':'zero'}" data-inc="${ii}"><span>${esc(it.name)}</span><span class="num">${fmt(it.amount)}</span></div>`).join('')}
+    <button class="add" data-add-inc>+ إضافة دخل</button></div>
+    <p class="note" style="margin:0 4px 10px">دي المبالغ المخططة لكل بند. المصروف الفعلي بتسجله من زرار + .</p>`;
+  M.categories.forEach((c,ci)=>{
+    const tot = c.items.reduce((s,x)=>s+(+x.budget||0),0);
+    html += `<div class="card"><div class="sec-head"><h2>${esc(c.name)}</h2>
+      <span class="tools"><button data-ren-cat="${ci}">تعديل الاسم</button><button data-del-cat="${ci}">حذف</button></span>
+      <span class="tot">${fmt(tot)}</span></div>
+      ${c.items.map((it,ii)=>`<div class="item ${it.budget?'':'zero'}" data-bud="${ci},${ii}"><span>${esc(it.name)}</span><span class="num">${fmt(it.budget)}</span></div>`).join('')}
+      <button class="add" data-add-bud="${ci}">+ إضافة بند</button></div>`;
+  });
+  html += `<button class="add" data-add-cat>+ إضافة قسم جديد</button>`;
+  document.getElementById('tab-budget').innerHTML = html;
+}
+
+function renderCash(M){
+  if(!M.cash) M.cash={};
+  document.getElementById('cashBody').innerHTML = DENOMS.map(d=>{
+    const n = M.cash[d]||0;
+    return `<tr><td>${d}</td><td><input type="number" inputmode="numeric" min="0" data-denom="${d}" value="${n||''}" placeholder="0"></td><td>${fmt(n*d)}</td></tr>`;
+  }).join('');
+  document.getElementById('cashTotal').textContent = fmt(cashTotal());
+}
+const cashTotal = () => { const c=cur().cash||{}; return DENOMS.reduce((s,d)=>s+(+c[d]||0)*d,0); };
+
+/* ================= النوافذ ================= */
+function modal(html){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `<div class="overlay"><div class="sheet">${html}</div></div>`;
+  root.querySelector('.overlay').addEventListener('click',e=>{ if(e.target.classList.contains('overlay')) closeModal(); });
+  return root;
+}
+const closeModal = () => document.getElementById('modalRoot').innerHTML='';
+const done = () => { save(); closeModal(); render(); };
+function info(title,msg){ const r=modal(`<h3>${title}</h3>${msg?`<p class="note">${msg}</p>`:''}<div class="acts"><button class="btn" id="ok">تمام</button></div>`); r.querySelector('#ok').onclick=closeModal; }
+function confirmBox(msg,onYes){
+  const r = modal(`<h3>${msg}</h3><div class="acts"><button class="btn danger" id="cY">نعم</button><button class="btn light" id="cN">لا</button></div>`);
+  r.querySelector('#cN').onclick=closeModal; r.querySelector('#cY').onclick=()=>{ onYes(); done(); };
+}
+
+// نموذج عام: اسم + مبلغ
+function nameAmountForm(title, obj, field, onSave, onDelete){
+  const r = modal(`<h3>${title}</h3>
+    <label>البيان</label><input id="fName" value="${esc(obj.name)}">
+    <label>${field==='budget'?'المبلغ المخطط':'المبلغ'}</label><input id="fAmt" type="number" inputmode="decimal" value="${obj[field]??''}">
+    <div class="acts"><button class="btn" id="fSave">حفظ</button>${onDelete?'<button class="btn danger" id="fDel">حذف</button>':''}<button class="btn light" id="fNo">إلغاء</button></div>`);
+  r.querySelector('#fNo').onclick=closeModal;
+  r.querySelector('#fSave').onclick=()=>{
+    const name=r.querySelector('#fName').value.trim(); if(!name) return r.querySelector('#fName').focus();
+    onSave(name, parseFloat(r.querySelector('#fAmt').value)||0); done();
+  };
+  if(onDelete) r.querySelector('#fDel').onclick=()=>{ onDelete(); done(); };
+}
+function askText(title,value,onOk,okLabel='حفظ'){
+  const r = modal(`<h3>${title}</h3><input id="tIn" value="${esc(value||'')}">
+    <div class="acts"><button class="btn" id="tOk">${okLabel}</button><button class="btn light" id="tNo">إلغاء</button></div>`);
+  r.querySelector('#tIn').focus(); r.querySelector('#tNo').onclick=closeModal;
+  r.querySelector('#tOk').onclick=()=>{ const v=r.querySelector('#tIn').value.trim(); if(v){ onOk(v); done(); } };
+}
+
+// ===== نموذج المصروف =====
+function expenseForm(existing){
+  const M = cur(), S = stats(M);
+  const e = existing || {itemId:'', amount:'', date: db.current===thisMonthKey()?todayStr():db.current+'-01', note:''};
+  // آخر بنود اتسجل منها مصروف (اختصارات سريعة)
+  const recent = [];
+  [...M.expenses].sort((a,b)=>b.id.localeCompare(a.id)).forEach(x=>{ if(!recent.includes(x.itemId) && findItem(M,x.itemId) && recent.length<6) recent.push(x.itemId); });
+  const opts = S.cats.map(c=>`<optgroup label="${esc(c.name)}">${c.items.map(i=>
+      `<option value="${i.id}" ${i.id===e.itemId?'selected':''}>${esc(i.name)}</option>`).join('')}</optgroup>`).join('');
+  const r = modal(`<h3>${existing?'تعديل مصروف':'مصروف جديد'}</h3>
+    <label>المبلغ</label><input id="eAmt" type="number" inputmode="decimal" value="${e.amount}" placeholder="0.00">
+    <label>البند</label>
+    ${recent.length?`<div class="chips">${recent.map(id=>`<button data-chip="${id}" class="${id===e.itemId?'on':''}">${esc(findItem(M,id).item.name)}</button>`).join('')}</div>`:''}
+    <select id="eItem" style="margin-top:6px"><option value="">— اختار البند —</option>${opts}<option value="__new">+ بند جديد مش موجود…</option></select>
+    <div id="newItemBox" class="hidden">
+      <label>اسم البند الجديد</label><input id="nName">
+      <label>في أنهي قسم؟</label><select id="nCat">${M.categories.map((c,ci)=>`<option value="${ci}">${esc(c.name)}</option>`).join('')}</select>
+      <p class="note">هيتضاف للميزانية بمبلغ مخطط صفر، وتقدر تعدّله بعدين من تبويب الميزانية.</p>
+    </div>
+    <div id="eHint"></div>
+    <label>التاريخ</label><input id="eDate" type="date" value="${e.date}">
+    <label>ملاحظة (اختياري)</label><input id="eNote" value="${esc(e.note)}" placeholder="مثلاً: من السوبر ماركت">
+    <div class="acts"><button class="btn" id="eSave">حفظ</button>${existing?'<button class="btn danger" id="eDel">حذف</button>':''}<button class="btn light" id="eNo">إلغاء</button></div>`);
+  const $ = s => r.querySelector(s);
+  const showHint = () => {
+    const id = $('#eItem').value, box = $('#eHint');
+    $('#newItemBox').classList.toggle('hidden', id!=='__new');
+    r.querySelectorAll('[data-chip]').forEach(b=>b.classList.toggle('on', b.dataset.chip===id));
+    const it = S.cats.flatMap(c=>c.items).find(i=>i.id===id);
+    if(!it){ box.innerHTML=''; return; }
+    const amt = parseFloat($('#eAmt').value)||0;
+    const prev = existing && existing.itemId===id ? (+existing.amount||0) : 0;
+    const after = it.spent - prev + amt, rem = (+it.budget||0) - after;
+    box.innerHTML = `<div class="hint ${rem<0?'bad':rem<=it.budget*0.2?'warn':'ok'}">المخطط ${fmt(it.budget)} · اتصرف ${fmt(it.spent-prev)} · ${rem<0?'هيتجاوز بـ '+fmt(-rem):'هيفضل '+fmt(rem)}</div>`;
+  };
+  r.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{ $('#eItem').value=b.dataset.chip; showHint(); });
+  $('#eItem').onchange=showHint; $('#eAmt').oninput=showHint; showHint();
+  if(!existing) $('#eAmt').focus();
+  $('#eNo').onclick=closeModal;
+  $('#eSave').onclick=()=>{
+    const amount = parseFloat($('#eAmt').value);
+    if(!(amount>0)) return $('#eAmt').focus();
+    let itemId = $('#eItem').value;
+    if(!itemId){ $('#eHint').innerHTML='<div class="hint bad">اختار البند الأول</div>'; return; }
+    if(itemId==='__new'){
+      const n = $('#nName').value.trim(); if(!n) return $('#nName').focus();
+      itemId = uid(); M.categories[+$('#nCat').value].items.push({id:itemId,name:n,budget:0});
+    }
+    const date = $('#eDate').value || todayStr(), note = $('#eNote').value.trim();
+    if(existing) Object.assign(existing,{itemId,amount,date,note});
+    else M.expenses.push({id:uid(),itemId,amount,date,note});
+    done();
+  };
+  if(existing) $('#eDel').onclick=()=>{ M.expenses.splice(M.expenses.indexOf(existing),1); done(); };
+}
+
+/* ================= الأحداث ================= */
+let currentTab='summary';
+document.querySelector('nav').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  currentTab=b.dataset.tab;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['summary','expenses','report','budget','more'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==currentTab));
+  document.getElementById('fab').classList.toggle('hidden', currentTab==='more'||currentTab==='budget');
+  window.scrollTo(0,0);
+});
+document.getElementById('fab').onclick=()=>expenseForm();
+document.getElementById('monthSel').onchange=e=>{ db.current=e.target.value; save(); render(); };
+
+// ضغطات جوه التبويبات
+document.querySelector('main').addEventListener('click',e=>{
+  const t = e.target.closest('[data-exp],[data-add-exp],[data-inc],[data-add-inc],[data-bud],[data-add-bud],[data-add-cat],[data-ren-cat],[data-del-cat],#shareRep');
+  if(!t) return;
+  const M = cur(), d = t.dataset;
+  if(d.exp) return expenseForm(M.expenses.find(x=>x.id===d.exp));
+  if('addExp' in d) return expenseForm();
+  if(d.inc!==undefined){ const it=M.income[+d.inc];
+    return nameAmountForm('تعديل دخل',it,'amount',(n,a)=>{it.name=n;it.amount=a;},()=>M.income.splice(+d.inc,1)); }
+  if('addInc' in d) return nameAmountForm('دخل جديد',{name:'',amount:''},'amount',(n,a)=>M.income.push({name:n,amount:a}));
+  if(d.bud){ const [ci,ii]=d.bud.split(',').map(Number), it=M.categories[ci].items[ii];
+    const used = M.expenses.some(x=>x.itemId===it.id);
+    return nameAmountForm('تعديل بند',it,'budget',(n,a)=>{it.name=n;it.budget=a;},()=>{
+      if(used){ setTimeout(()=>info('مينفعش يتحذف','البند ده عليه مصروفات مسجلة. احذف المصروفات بتاعته الأول أو خلّي المخطط صفر.'),0); return; }
+      M.categories[ci].items.splice(ii,1); }); }
+  if(d.addBud!==undefined) return nameAmountForm('بند جديد',{name:'',budget:''},'budget',(n,a)=>M.categories[+d.addBud].items.push({id:uid(),name:n,budget:a}));
+  if('addCat' in d) return askText('اسم القسم الجديد','',v=>M.categories.push({id:uid(),name:v,items:[]}),'إضافة');
+  if(d.renCat!==undefined) return askText('اسم القسم',M.categories[+d.renCat].name,v=>M.categories[+d.renCat].name=v);
+  if(d.delCat!==undefined){ const c=M.categories[+d.delCat];
+    if(c.items.some(i=>M.expenses.some(x=>x.itemId===i.id))) return info('مينفعش يتحذف','القسم ده فيه بنود عليها مصروفات مسجلة.');
+    return confirmBox(`حذف قسم "${esc(c.name)}" وكل بنوده؟`,()=>M.categories.splice(+d.delCat,1)); }
+  if(t.id==='shareRep') return shareReport();
+});
+
+function shareReport(){
+  const S = stats(cur());
+  let txt = `📊 تقرير ميزانية ${monthLabel(db.current)}\n`+
+    `الدخل: ${fmt(S.income)}\nالمخطط: ${fmt(S.planned)}\nالفعلي: ${fmt(S.spent)}\n`+
+    `${S.income-S.spent>=0?'المتبقي من الدخل':'العجز'}: ${fmt(Math.abs(S.income-S.spent))}\n`;
+  S.cats.forEach(c=>{
+    txt += `\n▪️ ${c.name}: ${fmt(c.spent)} من ${fmt(c.budget)}\n`;
+    c.items.filter(i=>i.spent>0||i.budget>0).forEach(i=>{
+      const s = i.status==='none'?'لسه':i.status==='over'?'🔴 تجاوز '+fmt(-i.diff):'🟢 وفّر '+fmt(i.diff);
+      txt += `  - ${i.name}: ${fmt(i.spent)} / ${fmt(i.budget)} (${s})\n`;
+    });
+  });
+  if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
+  const r = modal(`<h3>نص التقرير</h3><textarea id="rt" readonly style="direction:rtl;font-size:13px;height:260px">${esc(txt)}</textarea>
+    <div class="acts"><button class="btn" id="cp">نسخ</button><button class="btn light" id="cl">إغلاق</button></div>`);
+  r.querySelector('#cl').onclick=closeModal;
+  r.querySelector('#cp').onclick=()=>copyText(txt, r.querySelector('#rt'), r.querySelector('#cp'));
+}
+async function copyText(txt, ta, btn){
+  try{ await navigator.clipboard.writeText(txt); }catch(e){ ta.select(); document.execCommand('copy'); }
+  btn.textContent='اتنسخ ✔';
+}
+
+document.getElementById('newMonthBtn').onclick=()=>{
+  const latest = Object.keys(db.months).sort().pop(), key = nextMonthKey(latest), src = db.months[latest];
+  const r = modal(`<h3>إضافة ${monthLabel(key)}</h3>
+    <p class="note">هتتنسخ الأقسام والبنود والدخل من ${monthLabel(latest)}. المصروفات الفعلية بتبدأ من الصفر.</p>
+    <div class="acts" style="flex-direction:column">
+      <button class="btn" id="nKeep">انسخ بنفس المبالغ المخططة</button>
+      <button class="btn light" id="nZero">انسخ البنود بمبالغ صفر</button>
+      <button class="btn light" id="nNo">إلغاء</button></div>`);
+  const make = keep => {
+    const c = JSON.parse(JSON.stringify(src));
+    c.expenses=[]; c.cash={};
+    if(!keep){ c.income.forEach(i=>i.amount=0); c.categories.forEach(x=>x.items.forEach(i=>i.budget=0)); }
+    db.months[key]=c; db.current=key; done();
+  };
+  r.querySelector('#nKeep').onclick=()=>make(true);
+  r.querySelector('#nZero').onclick=()=>make(false);
+  r.querySelector('#nNo').onclick=closeModal;
+};
+
+document.getElementById('cashBody').addEventListener('input',e=>{
+  const d=e.target.dataset.denom; if(!d) return;
+  cur().cash[d]=parseInt(e.target.value)||0; save();
+  e.target.closest('tr').lastElementChild.textContent=fmt(cur().cash[d]*d);
+  document.getElementById('cashTotal').textContent=fmt(cashTotal());
+});
+document.getElementById('cashToIncome').onclick=()=>{
+  const inc=cur().income, t=cashTotal(), i=inc.find(x=>x.name.trim()==='كاش');
+  if(i) i.amount=t; else inc.unshift({name:'كاش',amount:t});
+  save(); render(); info('تم ✔',`بند "كاش" في الدخل بقى ${fmt(t)}`);
+};
+
+document.getElementById('exportBtn').onclick=()=>{
+  const txt=JSON.stringify(db);
+  const r=modal(`<h3>نسخة احتياطية</h3><p class="note">انسخ النص ده كله واحفظه في مكان آمن.</p>
+    <textarea id="exTxt" readonly>${esc(txt)}</textarea>
+    <div class="acts"><button class="btn" id="cp">نسخ</button><button class="btn light" id="cl">إغلاق</button></div>`);
+  r.querySelector('#cl').onclick=closeModal;
+  r.querySelector('#cp').onclick=()=>copyText(txt, r.querySelector('#exTxt'), r.querySelector('#cp'));
+};
+document.getElementById('importBtn').onclick=()=>{
+  const r=modal(`<h3>استرجاع نسخة</h3><p class="note">الصق نص النسخة هنا. البيانات الحالية هتتبدل بيها.</p>
+    <textarea id="imTxt"></textarea>
+    <div class="acts"><button class="btn" id="im">استرجاع</button><button class="btn light" id="cl">إلغاء</button></div>`);
+  r.querySelector('#cl').onclick=closeModal;
+  r.querySelector('#im').onclick=()=>{
+    try{ const d=JSON.parse(r.querySelector('#imTxt').value);
+      if(!d.months||!d.current||!d.months[d.current]) throw 0;
+      db=d; done();
+    }catch(e){ r.querySelector('.note').textContent='النص ده مش نسخة صحيحة، اتأكد إنك نسخته كله.'; }
+  };
+};
+document.getElementById('delMonthBtn').onclick=()=>{
+  if(Object.keys(db.months).length<2) return info('مينفعش تحذف آخر شهر');
+  confirmBox(`حذف ${monthLabel(db.current)} بكل مصروفاته نهائياً؟`,()=>{
+    delete db.months[db.current]; db.current=Object.keys(db.months).sort().pop();
+  });
+};
+
+render();
+</script>
+</body>
+</html>
